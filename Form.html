@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Form Laporan Lapangan D.I.</title>
+<style>
+:root{font-family:Arial,sans-serif;color:#183126;background:#f1f5f2}*{box-sizing:border-box}body{margin:0;padding:18px}
+main{max-width:950px;margin:auto}header,.card{background:#fff;border:1px solid #dce7df;border-radius:14px;padding:18px;margin-bottom:14px}
+h1{font-size:25px;color:#176640;margin:0 0 6px}h2{font-size:18px;margin:8px 0;color:#176640}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px}
+label{display:block;font-size:13px;color:#52685b;margin-bottom:10px}input,select,textarea{display:block;width:100%;margin-top:5px;padding:10px;border:1px solid #cbd9cf;border-radius:8px;font:inherit;background:#fff}
+textarea{min-height:75px}button{border:0;border-radius:8px;padding:11px 16px;background:#e56027;color:#fff;font-weight:bold;cursor:pointer;margin:4px 4px 4px 0}
+button.secondary{background:#176640}.item{background:#f5f8f5;padding:12px;border-radius:10px;margin:10px 0;border:1px solid #dce7df}
+#msg{white-space:pre-wrap;font-weight:bold}.muted{color:#64756a;font-size:13px}.photos{display:flex;gap:8px;flex-wrap:wrap}.photos img{width:90px;height:70px;object-fit:cover;border-radius:6px}
+</style></head><body><main>
+<header><h1>Form Laporan Harian Pelaksana Daerah Irigasi</h1><div class="muted">Pengisian laporan lapangan oleh petugas/surveyor.</div></header>
+<form id="reportForm">
+<section class="card"><h2>Identitas Laporan</h2><div class="grid">
+<label>Tanggal pekerjaan *<input name="tanggal" type="date" required></label>
+<label>Kabupaten *<input name="kabupaten" required></label>
+<label>Daerah irigasi *<input name="di" required placeholder="Nama D.I. / nama saluran"></label>
+<label>Nama pelapor *<input name="pelapor" required></label>
+<label>Alat yang digunakan<input name="alat"></label>
+<label>Progres kumulatif D.I. (%)<input name="progres" type="number" min="0" max="100" step="0.01" value="0"></label>
+</div></section>
+<section class="card"><h2>Item Pekerjaan</h2><div id="items"></div><button type="button" class="secondary" id="addItem">+ Tambah item pekerjaan</button></section>
+<section class="card"><h2>Cuaca dan Kondisi Lapangan</h2><div class="grid">
+<label>Cuaca pagi<select name="pagi"><option value="">Pilih</option><option>Cerah</option><option>Berawan</option><option>Mendung</option><option>Hujan ringan</option><option>Hujan sedang</option><option>Hujan lebat</option></select></label>
+<label>Cuaca siang<select name="siang"><option value="">Pilih</option><option>Cerah</option><option>Berawan</option><option>Mendung</option><option>Hujan ringan</option><option>Hujan sedang</option><option>Hujan lebat</option></select></label>
+<label>Cuaca sore<select name="sore"><option value="">Pilih</option><option>Cerah</option><option>Berawan</option><option>Mendung</option><option>Hujan ringan</option><option>Hujan sedang</option><option>Hujan lebat</option></select></label>
+<label>Kondisi lapangan<select name="kondisi"><option value="">Pilih</option><option>Kering</option><option>Basah</option><option>Berlumpur</option><option>Tergenang</option><option>Banjir</option></select></label>
+<label>Jam kerja hilang<input name="jamHilang" type="number" min="0" step="0.5" value="0"></label>
+</div></section>
+<section class="card"><h2>Dokumentasi Cuaca</h2><div class="grid">
+<label>Foto cuaca pagi<input type="file" id="fotoPagi" accept="image/*" multiple></label>
+<label>Foto cuaca siang<input type="file" id="fotoSiang" accept="image/*" multiple></label>
+<label>Foto cuaca sore<input type="file" id="fotoSore" accept="image/*" multiple></label>
+</div><div class="muted">Foto diunggah ke Google Drive dan tidak dibuat publik.</div></section>
+<section class="card"><h2>Kendala dan Tindak Lanjut</h2>
+<label>Kendala<select name="kendala"><option value="">Tidak ada / pilih</option><option>Akses</option><option>Cuaca</option><option>Material</option><option>Peralatan</option><option>Tenaga kerja</option><option>Lahan</option><option>Teknis</option><option>Lainnya</option></select></label>
+<label>Keterangan kendala<textarea name="keteranganKendala"></textarea></label>
+<label>Tindak lanjut<textarea name="tindakLanjut"></textarea></label>
+<h2>Foto Pekerjaan</h2><label>Dokumentasi lapangan<input type="file" id="fotoLapangan" accept="image/*" multiple></label>
+<label>Keterangan foto<textarea name="keteranganFoto"></textarea></label>
+</section>
+<div class="card"><button id="send" type="submit">Kirim Laporan</button><button type="reset" class="secondary">Kosongkan Form</button><p id="msg"></p></div>
+</form></main>
+<script>
+const $=id=>document.getElementById(id);
+function addItem(){
+ const n=$("items").children.length+1, d=document.createElement("div");d.className="item";
+ d.innerHTML=`<b>Item pekerjaan ${n}</b><div class="grid">
+ <label>Bagian / jenis pekerjaan<input name="bagian" required></label>
+ <label>Kegiatan<input name="kegiatan" required></label>
+ <label>Uraian / STA<input name="uraian"></label>
+ <label>Volume<input name="volume" type="number" min="0" step="any" value="0"></label>
+ <label>Target<input name="target" type="number" min="0" step="any" value="0"></label>
+ <label>Satuan<input name="satuan" placeholder="m, m2, unit, dll."></label>
+ <label>Jumlah tenaga<input name="tenaga" type="number" min="0" step="1" value="0"></label>
+ </div><button type="button" onclick="this.parentElement.remove()">Hapus item</button>`;
+ $("items").appendChild(d);
+}
+$("addItem").onclick=addItem;addItem();
+function readFile(file){return new Promise((resolve,reject)=>{const r=new FileReader();r.onload=()=>resolve({data:r.result,name:file.name,type:file.type});r.onerror=reject;r.readAsDataURL(file);});}
+async function uploadGroup(id){
+ const files=[...$(id).files];const result=[];
+ for(const f of files){
+   const x=await readFile(f);
+   const saved=await new Promise((resolve,reject)=>google.script.run.withSuccessHandler(resolve).withFailureHandler(reject).uploadPhoto(x.data,x.name,x.type));
+   result.push(saved);
+ }
+ return result;
+}
+$("reportForm").addEventListener("submit",async e=>{
+ e.preventDefault();const btn=$("send"),msg=$("msg");btn.disabled=true;msg.textContent="Mengunggah dokumentasi dan menyimpan laporan...";
+ try{
+  const f=e.currentTarget, fd=new FormData(f), data={};
+  for(const [k,v] of fd.entries()) if(!(v instanceof File)) data[k]=v;
+  data.items=[...$("items").children].map(el=>{
+    const o={};el.querySelectorAll("input").forEach(i=>o[i.name]=i.value);return o;
+  });
+  data.fotoPagi=await uploadGroup("fotoPagi");data.fotoSiang=await uploadGroup("fotoSiang");
+  data.fotoSore=await uploadGroup("fotoSore");data.fotoLapangan=await uploadGroup("fotoLapangan");
+  const res=await new Promise((resolve,reject)=>google.script.run.withSuccessHandler(resolve).withFailureHandler(reject).submitReport(data));
+  msg.textContent="✓ "+res.message+" ID: "+res.id;f.reset();$("items").innerHTML="";addItem();
+ }catch(err){msg.textContent="Gagal menyimpan: "+(err.message||err);}
+ finally{btn.disabled=false;}
+});
+</script></body></html>

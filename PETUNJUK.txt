@@ -1,0 +1,40 @@
+PAKET APLIKASI LAPORAN DAERAH IRIGASI
+
+ISI PAKET
+1. Code.gs   : Backend Google Apps Script.
+2. Form.html : Halaman input laporan untuk surveyor.
+3. Admin.html: Dashboard admin dengan login.
+4. PETUNJUK.txt: Langkah pemasangan.
+
+SPREADSHEET
+ID sudah diisikan pada CFG.SPREADSHEET_ID di Code.gs.
+Backend menggunakan tab baru bernama Laporan_DI. Tab lain tidak dihapus atau diubah.
+Jika nama tab yang diinginkan berbeda, ubah CFG.SHEET_NAME sebelum menjalankan setup().
+
+PEMASANGAN
+1. Buka Google Sheets Anda.
+2. Pilih Extensions > Apps Script.
+3. Di editor Apps Script, buka file Code.gs dan ganti isinya dengan Code.gs dari paket ini.
+4. Klik + > HTML. Buat file bernama Form (tanpa .html), lalu tempel isi Form.html.
+5. Buat file HTML kedua bernama Admin (tanpa .html), lalu tempel isi Admin.html.
+6. Simpan proyek.
+7. Pilih fungsi setup pada dropdown fungsi, lalu klik Run. Berikan izin yang diminta.
+8. Setelah setup selesai, pilih fungsi setAdminPassword lalu klik Run. Masukkan password admin minimal 12 karakter.
+9. Deploy > New deployment > Web app.
+10. Execute as: Me. Who has access: Anyone (karena form surveyor perlu dibuka tanpa login Google). Akses tulis ke data tetap dilakukan oleh backend Apps Script, sedangkan fungsi baca/hapus dashboard memerlukan token admin.
+11. Salin URL Web App.
+
+LINK
+Form surveyor:
+URL_WEB_APP
+
+Dashboard admin:
+URL_WEB_APP?page=admin
+
+CATATAN KEAMANAN
+- Jangan membagikan URL dashboard dan password admin kepada surveyor.
+- Spreadsheet tidak perlu dibuat publik.
+- Foto disimpan di folder Google Drive Dokumentasi_Laporan_DI dan tidak dibuat publik. Pastikan akun pemilik deployment dapat mengaksesnya.
+- Tab Laporan_DI dibuat otomatis jika belum ada. Data pada tab lain tidak dihapus.
+- Jika aplikasi lama sudah memiliki tab dengan nama Laporan_DI tetapi strukturnya berbeda, setup() akan berhenti dan tidak menimpa data.
+- Ini adalah paket awal yang memisahkan form dan dashboard. Dashboard berisi ringkasan, filter, daftar laporan, dokumentasi, ekspor CSV, dan penghapusan laporan.

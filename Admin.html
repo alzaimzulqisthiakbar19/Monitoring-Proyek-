@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Dashboard Admin D.I.</title>
+<style>
+:root{font-family:Arial,sans-serif;color:#183126;background:#f1f5f2}*{box-sizing:border-box}body{margin:0;padding:18px}main{max-width:1200px;margin:auto}
+header,.card{background:#fff;border:1px solid #dce7df;border-radius:14px;padding:18px;margin-bottom:14px}
+h1{font-size:25px;color:#176640;margin:0 0 6px}h2{font-size:18px;color:#176640;margin:4px 0 12px}
+input,button{padding:10px;border:1px solid #cbd9cf;border-radius:8px;font:inherit}button{background:#176640;color:#fff;border:0;cursor:pointer;margin:3px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px}.kpi{background:#f5f8f5;padding:14px;border-radius:10px}.kpi b{display:block;font-size:27px;color:#176640}
+table{width:100%;border-collapse:collapse;font-size:13px}th,td{text-align:left;padding:8px;border-bottom:1px solid #e1e9e3;vertical-align:top}th{background:#edf4ef}
+.scroll{overflow:auto}.muted{color:#64756a;font-size:13px}.hidden{display:none!important}.danger{background:#b52f2f}.photos img{width:90px;height:70px;object-fit:cover;margin:3px;border-radius:5px}
+</style></head><body><main>
+<header><h1>Dashboard Admin Pekerjaan Daerah Irigasi</h1><div class="muted">Rekap laporan, progres, cuaca, produktivitas, kendala, dan dokumentasi.</div></header>
+<section class="card" id="login"><h2>Login Admin</h2><input id="password" type="password" placeholder="Password admin"><button id="loginBtn">Masuk</button><p id="loginMsg"></p></section>
+<div id="app" class="hidden">
+<section class="card"><button id="refresh">Muat ulang data</button><button id="csv">Ekspor CSV</button><button id="logout" class="danger">Keluar</button><p id="status" class="muted"></p></section>
+<section class="card"><h2>Filter Laporan</h2><div class="grid">
+<label>Dari tanggal<br><input id="from" type="date"></label><label>Sampai tanggal<br><input id="to" type="date"></label>
+<label>Kabupaten<br><select id="kab"><option value="">Semua kabupaten</option></select></label>
+<label>Daerah irigasi<br><select id="di"><option value="">Semua D.I.</option></select></label>
+</div></section>
+<section class="card"><h2>Ringkasan</h2><div class="grid" id="kpis"></div></section>
+<section class="card"><h2>Produktivitas per jenis pekerjaan</h2><div id="activity"></div></section>
+<section class="card"><h2>Daftar Laporan</h2><div class="scroll"><table><thead><tr><th>Tanggal</th><th>Kabupaten / D.I.</th><th>Pelapor</th><th>Item pekerjaan</th><th>Progres</th><th>Kendala</th><th>Dokumentasi</th><th>Aksi</th></tr></thead><tbody id="rows"></tbody></table></div></section>
+</div></main>
+<script>
+const $=id=>document.getElementById(id);let token="",reports=[];
+function call(name,...args){return new Promise((resolve,reject)=>google.script.run.withSuccessHandler(resolve).withFailureHandler(reject)[name](...args));}
+$("loginBtn").onclick=async()=>{try{$("loginMsg").textContent="Memeriksa...";const r=await call("adminLogin",$("password").value);token=r.token;$("password").value="";$("login").classList.add("hidden");$("app").classList.remove("hidden");await load();}catch(e){$("loginMsg").textContent=e.message||e;}};
+$("logout").onclick=async()=>{try{await call("adminLogout",token);}catch(e){}token="";$("app").classList.add("hidden");$("login").classList.remove("hidden");};
+$("refresh").onclick=load;
+async function load(){try{reports=await call("adminListReports",token);fillFilters();render();$("status").textContent=reports.length+" laporan berhasil dimuat.";}catch(e){$("status").textContent=e.message||e;}}
+function fillFilters(){
+ const oldK=$("kab").value,oldD=$("di").value;
+ const ks=[...new Set(reports.map(r=>r.kabupaten).filter(Boolean))].sort();
+ const ds=[...new Set(reports.map(r=>r.di).filter(Boolean))].sort();
+ $("kab").innerHTML='<option value="">Semua kabupaten</option>'+ks.map(x=>`<option>${esc(x)}</option>`).join("");
+ $("di").innerHTML='<option value="">Semua D.I.</option>'+ds.map(x=>`<option>${esc(x)}</option>`).join("");
+ $("kab").value=oldK;$("di").value=oldD;
+}
+function filtered(){return reports.filter(r=>(!$("from").value||r.tanggal>=$("from").value)&&(!$("to").value||r.tanggal<=$("to").value)&&(!$("kab").value||r.kabupaten===$("kab").value)&&(!$("di").value||r.di===$("di").value));}
+function render(){
+ const d=filtered(),items=d.flatMap(r=>r.items||[]),sum=k=>items.reduce((a,x)=>a+(Number(x[k])||0),0);
+ const tenaga=items.reduce((a,x)=>a+(Number(x.tenaga)||0),0);
+ $("kpis").innerHTML=[["Jumlah laporan",d.length],["Daerah irigasi",new Set(d.map(r=>r.di)).size],["Item pekerjaan",items.length],["Total volume",sum("volume").toLocaleString("id-ID")],["Jumlah tenaga",tenaga],["Jam kerja hilang",d.reduce((a,r)=>a+(+r.jamHilang||0),0)]].map(x=>`<div class="kpi"><span>${x[0]}</span><b>${x[1]}</b></div>`).join("");
+ const by={};items.forEach(x=>{const k=x.kegiatan||x.bagian||"Lainnya";by[k]=(by[k]||0)+(Number(x.volume)||0);});
+ $("activity").innerHTML=Object.entries(by).sort((a,b)=>b[1]-a[1]).map(([k,v])=>`<p>${esc(k)} — <b>${v.toLocaleString("id-ID")}</b></p>`).join("")||"Belum ada data.";
+ $("rows").innerHTML=d.map(r=>`<tr><td>${esc(r.tanggal)}</td><td>${esc(r.kabupaten)}<br><b>${esc(r.di)}</b></td><td>${esc(r.pelapor)}</td><td>${(r.items||[]).map(x=>`${esc(x.kegiatan||x.bagian)} (${esc(x.volume)} ${esc(x.satuan)})`).join("<br>")}</td><td>${r.progres}%</td><td>${esc(r.kendala)}<br>${esc(r.keteranganKendala)}</td><td class="photos">${[...(r.fotoLapangan||[]),...(r.fotoPagi||[]),...(r.fotoSiang||[]),...(r.fotoSore||[])].map(p=>`<a target="_blank" href="${esc(p.url)}"><img src="${esc(p.thumb||p.url)}"></a>`).join("")}</td><td><button class="danger" onclick="del('${r.id}')">Hapus</button></td></tr>`).join("");
+}
+async function del(id){if(!confirm("Hapus laporan "+id+"?"))return;try{await call("adminDeleteReport",token,id);await load();}catch(e){alert(e.message||e);}}
+function esc(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+["from","to","kab","di"].forEach(id=>$(id).addEventListener("change",render));
+$("csv").onclick=()=>{const d=filtered();const rows=[["ID","Tanggal","Kabupaten","Daerah Irigasi","Pelapor","Progres","Kendala"],...d.map(r=>[r.id,r.tanggal,r.kabupaten,r.di,r.pelapor,r.progres,r.kendala])];const csv=rows.map(row=>row.map(v=>'"'+String(v??"").replace(/"/g,'""')+'"').join(",")).join("\r\n");const a=document.createElement("a");a.href=URL.createObjectURL(new Blob(["\ufeff"+csv],{type:"text/csv;charset=utf-8"}));a.download="rekap_laporan_DI.csv";a.click();URL.revokeObjectURL(a.href);};
+</script></body></html>
